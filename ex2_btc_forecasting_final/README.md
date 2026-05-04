@@ -59,4 +59,4 @@ pip install -r requirements.txt
 
 Dự án này tập trung vào bài toán dự báo chuỗi thời gian tài chính với Bitcoin, nên kết quả phụ thuộc mạnh vào tính biến động của thị trường và giai đoạn đánh giá. Khi dùng lại cho tài sản khác, nên hiệu chỉnh lại đặc trưng, cửa sổ lookback và cách chia dữ liệu theo thời gian.
 ## Link github: 
-https://github.com/mtriet100505/ex2_Time_series_DL/edit/main/ex2_btc_forecasting_final
+https://github.com/mtriet100505/ex2_Time_series_DL/tree/main/ex2_btc_forecasting_final
