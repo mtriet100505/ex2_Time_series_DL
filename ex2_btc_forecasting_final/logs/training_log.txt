@@ -1,0 +1,293 @@
+[2026-04-25 14:39:29] =================================================================
+[2026-04-25 14:39:29] RUN BẮT ĐẦU  |  Device: cuda
+[2026-04-25 14:39:29] =================================================================
+[2026-04-25 14:39:29] Không có cache — tải dữ liệu từ Binance...
+[2026-04-25 14:39:30]   [BTCUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:39:30]   BTCUSDT      — synthetic GBM  3,034 rows
+[2026-04-25 14:39:30]   [ETHUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=ETHUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:39:30]   ETHUSDT      — synthetic GBM  3,034 rows
+[2026-04-25 14:39:30]   [BNBUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=BNBUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:39:30]   BNBUSDT      — synthetic GBM  3,034 rows
+[2026-04-25 14:39:30]   [SOLUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=SOLUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:39:30]   SOLUSDT      — synthetic GBM  3,034 rows
+[2026-04-25 14:39:31]   [ADAUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=ADAUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:39:31]   ADAUSDT      — synthetic GBM  3,034 rows
+[2026-04-25 14:39:31]   → Cache lưu tại: cache/raw_data.pkl
+[2026-04-25 14:39:31] Target (BTCUSDT): (3034, 5)
+[2026-04-25 14:39:35] Train : 1,650  (→ 2023-01-23)
+[2026-04-25 14:39:35] Val   : 235  (2023-01-23 → 2023-09-15)
+[2026-04-25 14:39:35] Test  : 473  (2023-09-15 → 2024-12-31)
+[2026-04-25 14:39:35] Features (26): ['SMA_20', 'SMA_50', 'SMA_200', 'EMA_12', 'EMA_26', 'RSI_14', 'MACD', 'MACD_hist', 'MACD_signal', 'STOCH_k', 'STOCH_d', 'BB_lower', 'BB_mid', 'BB_upper', 'BB_width', 'ATR_14', 'OBV', 'Volume_MA20', 'Volume_ratio', 'return_1d', 'return_5d', 'return_20d', 'HL_ratio', 'OC_ratio', 'day_of_week', 'month']
+[2026-04-25 14:39:35] FORCE_RETRAIN=True — train lại từ đầu
+[2026-04-25 14:39:35] 
+Models:
+[2026-04-25 14:39:35]   iTransformer    hist_exog=none
+[2026-04-25 14:39:35]   LSTM            hist_exog=26 features
+[2026-04-25 14:39:35]   GRU             hist_exog=26 features
+[2026-04-25 14:39:35]   PatchTST        hist_exog=none
+[2026-04-25 14:39:35]   TFT             hist_exog=26 features
+[2026-04-25 14:39:35] 
+Hyperparams: max_steps=1500, patience=100, val_check=100, batch=32
+[2026-04-25 14:39:35] cross_validation: h=1, n_windows=473, step_size=1, refit=False
+
+[2026-04-25 14:41:56] =================================================================
+[2026-04-25 14:41:56] RUN BẮT ĐẦU  |  Device: cuda
+[2026-04-25 14:41:56] =================================================================
+[2026-04-25 14:41:56] ✓ Cache dữ liệu tìm thấy (cache/raw_data.pkl) — bỏ qua tải Binance
+[2026-04-25 14:41:56]   BTCUSDT      — từ cache  3,034 rows
+[2026-04-25 14:41:56]   ETHUSDT      — từ cache  3,034 rows
+[2026-04-25 14:41:56]   BNBUSDT      — từ cache  3,034 rows
+[2026-04-25 14:41:56]   SOLUSDT      — từ cache  3,034 rows
+[2026-04-25 14:41:56]   ADAUSDT      — từ cache  3,034 rows
+[2026-04-25 14:41:56] Target (BTCUSDT): (3034, 5)
+[2026-04-25 14:42:01] Train : 1,650  (→ 2023-01-23)
+[2026-04-25 14:42:01] Val   : 235  (2023-01-23 → 2023-09-15)
+[2026-04-25 14:42:01] Test  : 473  (2023-09-15 → 2024-12-31)
+[2026-04-25 14:42:01] Features (26): ['SMA_20', 'SMA_50', 'SMA_200', 'EMA_12', 'EMA_26', 'RSI_14', 'MACD', 'MACD_hist', 'MACD_signal', 'STOCH_k', 'STOCH_d', 'BB_lower', 'BB_mid', 'BB_upper', 'BB_width', 'ATR_14', 'OBV', 'Volume_MA20', 'Volume_ratio', 'return_1d', 'return_5d', 'return_20d', 'HL_ratio', 'OC_ratio', 'day_of_week', 'month']
+[2026-04-25 14:42:01] FORCE_RETRAIN=True — train lại từ đầu
+[2026-04-25 14:42:01] 
+Models:
+[2026-04-25 14:42:01]   iTransformer    hist_exog=none
+[2026-04-25 14:42:01]   LSTM            hist_exog=26 features
+[2026-04-25 14:42:01]   GRU             hist_exog=26 features
+[2026-04-25 14:42:01]   PatchTST        hist_exog=none
+[2026-04-25 14:42:01]   TFT             hist_exog=26 features
+[2026-04-25 14:42:01] 
+Hyperparams: max_steps=1500, patience=100, val_check=100, batch=32
+[2026-04-25 14:42:01] cross_validation: h=1, n_windows=473, step_size=1, refit=False
+
+[2026-04-25 14:42:19] =================================================================
+[2026-04-25 14:42:19] RUN BẮT ĐẦU  |  Device: cuda
+[2026-04-25 14:42:19] =================================================================
+[2026-04-25 14:42:19] Không có cache — tải dữ liệu từ Binance...
+[2026-04-25 14:42:19]   [BTCUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:42:19]   [BTCUSDT] yfinance error: No module named 'yfinance'
+[2026-04-25 14:43:37] =================================================================
+[2026-04-25 14:43:37] RUN BẮT ĐẦU  |  Device: cuda
+[2026-04-25 14:43:37] =================================================================
+[2026-04-25 14:43:37] Không có cache — tải dữ liệu từ Binance...
+[2026-04-25 14:43:37]   [BTCUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:43:39]   [BTCUSDT] yfinance fallback OK (3,033 rows)
+[2026-04-25 14:43:39]   BTCUSDT      — 3,033 rows
+[2026-04-25 14:43:39]   [ETHUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=ETHUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:43:39]   [ETHUSDT] yfinance fallback OK (3,033 rows)
+[2026-04-25 14:43:39]   ETHUSDT      — 3,033 rows
+[2026-04-25 14:43:40]   [BNBUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=BNBUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:43:40]   [BNBUSDT] yfinance fallback OK (3,033 rows)
+[2026-04-25 14:43:40]   BNBUSDT      — 3,033 rows
+[2026-04-25 14:43:40]   [SOLUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=SOLUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:43:40]   [SOLUSDT] yfinance fallback OK (2,203 rows)
+[2026-04-25 14:43:40]   SOLUSDT      — 2,203 rows
+[2026-04-25 14:43:41]   [ADAUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=ADAUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:43:41]   [ADAUSDT] yfinance fallback OK (3,033 rows)
+[2026-04-25 14:43:41]   ADAUSDT      — 3,033 rows
+[2026-04-25 14:43:41]   → Cache lưu tại: cache/raw_data.pkl
+[2026-04-25 14:43:41] Target (BTCUSDT): (3033, 5)
+[2026-04-25 14:44:41] =================================================================
+[2026-04-25 14:44:41] RUN BẮT ĐẦU  |  Device: cuda
+[2026-04-25 14:44:41] =================================================================
+[2026-04-25 14:44:41] ✓ Cache dữ liệu tìm thấy (cache/raw_data.pkl) — bỏ qua tải Binance
+[2026-04-25 14:44:41]   BTCUSDT      — từ cache  3,033 rows
+[2026-04-25 14:44:41]   ETHUSDT      — từ cache  3,033 rows
+[2026-04-25 14:44:41]   BNBUSDT      — từ cache  3,033 rows
+[2026-04-25 14:44:41]   SOLUSDT      — từ cache  2,203 rows
+[2026-04-25 14:44:41]   ADAUSDT      — từ cache  3,033 rows
+[2026-04-25 14:44:41] Target (BTCUSDT): (3033, 5)
+[2026-04-25 14:45:19] =================================================================
+[2026-04-25 14:45:19] RUN BẮT ĐẦU  |  Device: cuda
+[2026-04-25 14:45:19] =================================================================
+[2026-04-25 14:45:19] ✓ Cache dữ liệu tìm thấy (cache/raw_data.pkl) — bỏ qua tải Binance
+[2026-04-25 14:45:19]   BTCUSDT      — từ cache  3,033 rows
+[2026-04-25 14:45:19]   ETHUSDT      — từ cache  3,033 rows
+[2026-04-25 14:45:19]   BNBUSDT      — từ cache  3,033 rows
+[2026-04-25 14:45:19]   SOLUSDT      — từ cache  2,203 rows
+[2026-04-25 14:45:19]   ADAUSDT      — từ cache  3,033 rows
+[2026-04-25 14:45:19] Target (BTCUSDT): (3033, 5)
+[2026-04-25 14:45:56] =================================================================
+[2026-04-25 14:45:56] RUN BẮT ĐẦU  |  Device: cuda
+[2026-04-25 14:45:56] =================================================================
+[2026-04-25 14:45:56] ✓ Cache dữ liệu tìm thấy (cache/raw_data.pkl) — bỏ qua tải Binance
+[2026-04-25 14:45:56]   BTCUSDT      — từ cache  3,033 rows
+[2026-04-25 14:45:56]   ETHUSDT      — từ cache  3,033 rows
+[2026-04-25 14:45:56]   BNBUSDT      — từ cache  3,033 rows
+[2026-04-25 14:45:56]   SOLUSDT      — từ cache  2,203 rows
+[2026-04-25 14:45:56]   ADAUSDT      — từ cache  3,033 rows
+[2026-04-25 14:45:56] Target (BTCUSDT): (3033, 5)
+[2026-04-25 14:46:45] =================================================================
+[2026-04-25 14:46:45] RUN BẮT ĐẦU  |  Device: cuda
+[2026-04-25 14:46:45] =================================================================
+[2026-04-25 14:46:45] ✓ Cache dữ liệu tìm thấy (cache/raw_data.pkl) — bỏ qua tải Binance
+[2026-04-25 14:46:45]   BTCUSDT      — từ cache  3,033 rows
+[2026-04-25 14:46:45]   ETHUSDT      — từ cache  3,033 rows
+[2026-04-25 14:46:45]   BNBUSDT      — từ cache  3,033 rows
+[2026-04-25 14:46:45]   SOLUSDT      — từ cache  2,203 rows
+[2026-04-25 14:46:45]   ADAUSDT      — từ cache  3,033 rows
+[2026-04-25 14:46:45] Target (BTCUSDT): (3033, 5)
+[2026-04-25 14:47:27] =================================================================
+[2026-04-25 14:47:27] RUN BẮT ĐẦU  |  Device: cuda
+[2026-04-25 14:47:27] =================================================================
+[2026-04-25 14:47:27] Không có cache — tải dữ liệu từ Binance...
+[2026-04-25 14:47:27]   [BTCUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:47:28]   [BTCUSDT] yfinance fallback OK (3,033 rows)
+[2026-04-25 14:47:28]   BTCUSDT      — 3,033 rows
+[2026-04-25 14:47:28]   [ETHUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=ETHUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:47:28]   [ETHUSDT] yfinance fallback OK (3,033 rows)
+[2026-04-25 14:47:28]   ETHUSDT      — 3,033 rows
+[2026-04-25 14:47:28]   [BNBUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=BNBUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:47:29]   [BNBUSDT] yfinance fallback OK (3,033 rows)
+[2026-04-25 14:47:29]   BNBUSDT      — 3,033 rows
+[2026-04-25 14:47:29]   [SOLUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=SOLUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:47:29]   [SOLUSDT] yfinance fallback OK (2,203 rows)
+[2026-04-25 14:47:29]   SOLUSDT      — 2,203 rows
+[2026-04-25 14:47:29]   [ADAUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=ADAUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 14:47:30]   [ADAUSDT] yfinance fallback OK (3,033 rows)
+[2026-04-25 14:47:30]   ADAUSDT      — 3,033 rows
+[2026-04-25 14:47:30]   → Cache lưu tại: cache/raw_data.pkl
+[2026-04-25 14:47:30] Target (BTCUSDT): (3033, 5)
+[2026-04-25 14:47:32] Train : 1,650  (→ 2023-01-23)
+[2026-04-25 14:47:32] Val   : 235  (2023-01-23 → 2023-09-15)
+[2026-04-25 14:47:32] Test  : 473  (2023-09-15 → 2024-12-31)
+[2026-04-25 14:47:32] Features (26): ['SMA_20', 'SMA_50', 'SMA_200', 'EMA_12', 'EMA_26', 'RSI_14', 'MACD', 'MACD_hist', 'MACD_signal', 'STOCH_k', 'STOCH_d', 'BB_lower', 'BB_mid', 'BB_upper', 'BB_width', 'ATR_14', 'OBV', 'Volume_MA20', 'Volume_ratio', 'return_1d', 'return_5d', 'return_20d', 'HL_ratio', 'OC_ratio', 'day_of_week', 'month']
+[2026-04-25 14:47:33] FORCE_RETRAIN=True — train lại từ đầu
+[2026-04-25 14:47:33] 
+Models:
+[2026-04-25 14:47:33]   iTransformer    hist_exog=none
+[2026-04-25 14:47:33]   LSTM            hist_exog=26 features
+[2026-04-25 14:47:33]   GRU             hist_exog=26 features
+[2026-04-25 14:47:33]   PatchTST        hist_exog=none
+[2026-04-25 14:47:33]   TFT             hist_exog=26 features
+[2026-04-25 14:47:33] 
+Hyperparams: max_steps=1500, patience=100, val_check=100, batch=32
+[2026-04-25 14:47:33] cross_validation: h=1, n_windows=473, step_size=1, refit=False
+
+[2026-04-25 14:55:59] 
+✓ Training hoàn tất
+[2026-04-25 14:55:59]   Thời gian: 506.7s (8.4 phút)
+[2026-04-25 14:55:59]   Model lưu tại  : nf_models/
+[2026-04-25 14:55:59]   CV data lưu tại: csv/cv_predictions.csv
+[2026-04-25 14:55:59] 
+CV shape: (473, 9)
+[2026-04-25 14:55:59]   unique_id         ds     cutoff  iTransformer          LSTM           GRU      PatchTST           TFT            y
+0   BTCUSDT 2023-09-16 2023-09-15  26853.455078  25785.605469  26033.728516  26652.654297  25214.259766  26568.28125
+1   BTCUSDT 2023-09-17 2023-09-16  26724.019531  25288.798828  25875.810547  26612.335938  25139.005859  26534.18750
+[2026-04-25 14:55:59] 
+=== ĐÁNH GIÁ TRÊN TEST SET ===
+[2026-04-25 14:55:59] iTransformer           RMSE= 2072.02  MAE=1490.76  MAPE=2.48%  R²=0.9875  DA=49.6%
+[2026-04-25 14:55:59] LSTM                   RMSE= 3559.12  MAE=2433.98  MAPE=3.93%  R²=0.9631  DA=51.7%
+[2026-04-25 14:55:59] GRU                    RMSE= 3876.59  MAE=2457.60  MAPE=3.80%  R²=0.9562  DA=49.2%
+[2026-04-25 14:55:59] PatchTST               RMSE= 1673.01  MAE=1151.13  MAPE=1.90%  R²=0.9918  DA=47.7%
+[2026-04-25 14:55:59] TFT                    RMSE= 5688.00  MAE=3657.37  MAPE=5.80%  R²=0.9058  DA=47.5%
+[2026-04-25 14:56:00] Naive (t+1=t)          RMSE= 1681.91  MAE=1154.64  MAPE=1.90%  R²=0.9917  DA=46.7%
+[2026-04-25 14:56:00] 
+Tổng thời gian training: 506.7s (8.4 phút)
+[2026-04-25 14:56:00] 
+=== BẢNG SO SÁNH HIỆU SUẤT ===
+[2026-04-25 14:56:00]                     RMSE        MAE  MAPE(%)      R2    DA(%)
+PatchTST       1673.0059  1151.1321   1.9027  0.9918  47.6695
+Naive (t+1=t)  1681.9083  1154.6384   1.8980  0.9917  46.7091
+iTransformer   2072.0219  1490.7581   2.4813  0.9875  49.5763
+LSTM           3559.1169  2433.9793   3.9349  0.9631  51.6949
+GRU            3876.5901  2457.5983   3.8020  0.9562  49.1525
+TFT            5687.9981  3657.3672   5.8015  0.9058  47.4576
+[2026-04-25 14:56:02] 
+=== BACKTESTING ===
+[2026-04-25 14:56:02] iTransformer           Ann= -14.7%  Sharpe=-0.054  MDD=-52.9%  WR=51.3%
+[2026-04-25 14:56:02] LSTM                   Ann= -49.5%  Sharpe=-1.073  MDD=-68.0%  WR=50.8%
+[2026-04-25 14:56:02] GRU                    Ann= -23.9%  Sharpe=-0.272  MDD=-47.1%  WR=50.6%
+[2026-04-25 14:56:02] PatchTST               Ann= +35.3%  Sharpe=0.847  MDD=-37.4%  WR=52.8%
+[2026-04-25 14:56:02] TFT                    Ann= +16.9%  Sharpe=0.560  MDD=-45.7%  WR=53.4%
+[2026-04-25 14:56:02] Naive (t+1=t)          Ann= -71.1%  Sharpe=-2.166  MDD=-82.3%  WR=47.1%
+[2026-04-25 14:56:02] Buy & Hold             Ann=+164.4%  Sharpe=2.160  MDD=-26.2%
+[2026-04-25 14:56:06] 
+=================================================================
+[2026-04-25 14:56:06]   KẾT QUẢ — DỰ BÁO GIÁ BTC/USDT 2018–2024
+[2026-04-25 14:56:06] =================================================================
+[2026-04-25 14:56:06] 
+METRICS (TEST SET):
+[2026-04-25 14:56:06]                     RMSE        MAE  MAPE(%)      R2    DA(%)
+PatchTST       1673.0059  1151.1321   1.9027  0.9918  47.6695
+Naive (t+1=t)  1681.9083  1154.6384   1.8980  0.9917  46.7091
+iTransformer   2072.0219  1490.7581   2.4813  0.9875  49.5763
+LSTM           3559.1169  2433.9793   3.9349  0.9631  51.6949
+GRU            3876.5901  2457.5983   3.8020  0.9562  49.1525
+TFT            5687.9981  3657.3672   5.8015  0.9058  47.4576
+[2026-04-25 14:56:06] 
+BACKTESTING:
+[2026-04-25 14:56:06]                Ann.(%)  Sharpe  MDD(%)  WR(%)
+Model                                        
+PatchTST         35.34   0.847  -37.42  52.75
+TFT              16.87   0.560  -45.69  53.39
+iTransformer    -14.71  -0.054  -52.94  51.27
+GRU             -23.88  -0.272  -47.07  50.64
+LSTM            -49.52  -1.073  -68.00  50.85
+Naive (t+1=t)   -71.10  -2.166  -82.29  47.13
+Buy & Hold      164.43   2.160  -26.18    NaN
+[2026-04-25 14:56:06] 
+Tốt nhất RMSE   : PatchTST
+[2026-04-25 14:56:06] Tốt nhất Sharpe : Buy & Hold
+[2026-04-25 14:56:06] Training time   : 506.7s (8.4 phút)
+[2026-04-25 14:56:06] =================================================================
+[2026-04-25 14:56:06] Log đầy đủ: logs/training_log.txt
+[2026-04-25 15:08:39] =================================================================
+[2026-04-25 15:08:39] RUN BẮT ĐẦU  |  Device: cuda
+[2026-04-25 15:08:39] =================================================================
+[2026-04-25 15:08:39] ✓ Cache dữ liệu tìm thấy (cache/raw_data.pkl) — bỏ qua tải Binance
+[2026-04-25 15:08:39]   BTCUSDT      — từ cache  3,033 rows
+[2026-04-25 15:08:39]   ETHUSDT      — từ cache  3,033 rows
+[2026-04-25 15:08:39]   BNBUSDT      — từ cache  3,033 rows
+[2026-04-25 15:08:39]   SOLUSDT      — từ cache  2,203 rows
+[2026-04-25 15:08:39]   ADAUSDT      — từ cache  3,033 rows
+[2026-04-25 15:08:39] Target (BTCUSDT): (3033, 5)
+[2026-04-25 15:08:40] Train : 1,650  (→ 2023-01-23)
+[2026-04-25 15:08:40] Val   : 235  (2023-01-23 → 2023-09-15)
+[2026-04-25 15:08:40] Test  : 473  (2023-09-15 → 2024-12-31)
+[2026-04-25 15:08:40] Features (26): ['SMA_20', 'SMA_50', 'SMA_200', 'EMA_12', 'EMA_26', 'RSI_14', 'MACD', 'MACD_hist', 'MACD_signal', 'STOCH_k', 'STOCH_d', 'BB_lower', 'BB_mid', 'BB_upper', 'BB_width', 'ATR_14', 'OBV', 'Volume_MA20', 'Volume_ratio', 'return_1d', 'return_5d', 'return_20d', 'HL_ratio', 'OC_ratio', 'day_of_week', 'month']
+[2026-04-25 15:08:41] FORCE_RETRAIN=True — train lại từ đầu
+[2026-04-25 15:08:41] 
+Models:
+[2026-04-25 15:08:41]   iTransformer    hist_exog=none
+[2026-04-25 15:08:41]   LSTM            hist_exog=26 features
+[2026-04-25 15:08:41]   GRU             hist_exog=26 features
+[2026-04-25 15:08:41]   PatchTST        hist_exog=none
+[2026-04-25 15:08:41]   TFT             hist_exog=26 features
+[2026-04-25 15:08:41] 
+Hyperparams: max_steps=1500, patience=100, val_check=100, batch=32
+[2026-04-25 15:08:41] cross_validation: h=1, n_windows=473, step_size=1, refit=False
+
+[2026-04-25 15:09:06] =================================================================
+[2026-04-25 15:09:06] RUN BẮT ĐẦU  |  Device: cuda
+[2026-04-25 15:09:06] =================================================================
+[2026-04-25 15:09:06] Không có cache — tải dữ liệu từ Binance...
+[2026-04-25 15:09:06]   [BTCUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 15:09:07]   [BTCUSDT] yfinance fallback OK (3,033 rows)
+[2026-04-25 15:09:07]   BTCUSDT      — 3,033 rows
+[2026-04-25 15:09:07]   [ETHUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=ETHUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 15:09:08]   [ETHUSDT] yfinance fallback OK (3,033 rows)
+[2026-04-25 15:09:08]   ETHUSDT      — 3,033 rows
+[2026-04-25 15:09:08]   [BNBUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=BNBUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 15:09:08]   [BNBUSDT] yfinance fallback OK (3,033 rows)
+[2026-04-25 15:09:08]   BNBUSDT      — 3,033 rows
+[2026-04-25 15:09:09]   [SOLUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=SOLUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 15:09:09]   [SOLUSDT] yfinance fallback OK (2,203 rows)
+[2026-04-25 15:09:09]   SOLUSDT      — 2,203 rows
+[2026-04-25 15:09:09]   [ADAUSDT] Binance error: 451 Client Error:  for url: https://api.binance.com/api/v3/klines?symbol=ADAUSDT&interval=1d&startTime=1514764800000&endTime=1776816000000&limit=1000
+[2026-04-25 15:09:09]   [ADAUSDT] yfinance fallback OK (3,033 rows)
+[2026-04-25 15:09:09]   ADAUSDT      — 3,033 rows
+[2026-04-25 15:09:09]   → Cache lưu tại: cache/raw_data.pkl
+[2026-04-25 15:09:09] Target (BTCUSDT): (3033, 5)
+[2026-04-25 15:09:11] Train : 1,650  (→ 2023-01-23)
+[2026-04-25 15:09:11] Val   : 235  (2023-01-23 → 2023-09-15)
+[2026-04-25 15:09:11] Test  : 473  (2023-09-15 → 2024-12-31)
+[2026-04-25 15:09:11] Features (26): ['SMA_20', 'SMA_50', 'SMA_200', 'EMA_12', 'EMA_26', 'RSI_14', 'MACD', 'MACD_hist', 'MACD_signal', 'STOCH_k', 'STOCH_d', 'BB_lower', 'BB_mid', 'BB_upper', 'BB_width', 'ATR_14', 'OBV', 'Volume_MA20', 'Volume_ratio', 'return_1d', 'return_5d', 'return_20d', 'HL_ratio', 'OC_ratio', 'day_of_week', 'month']
+[2026-04-25 15:09:11] FORCE_RETRAIN=True — train lại từ đầu
+[2026-04-25 15:09:11] 
+Models:
+[2026-04-25 15:09:11]   iTransformer    hist_exog=none
+[2026-04-25 15:09:11]   LSTM            hist_exog=26 features
+[2026-04-25 15:09:11]   GRU             hist_exog=26 features
+[2026-04-25 15:09:11]   PatchTST        hist_exog=none
+[2026-04-25 15:09:11]   TFT             hist_exog=26 features
+[2026-04-25 15:09:11] 
+Hyperparams: max_steps=1500, patience=100, val_check=100, batch=32
+[2026-04-25 15:09:11] cross_validation: h=1, n_windows=473, step_size=1, refit=False
+

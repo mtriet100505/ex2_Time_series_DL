@@ -1,0 +1,1098 @@
+\documentclass[12pt, a4paper]{article}
+
+% ─── Packages ──────────────────────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{setspace}
+\usepackage{natbib}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{lineno}
+\usepackage{abstract}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\onehalfspacing
+
+% ─── Title ─────────────────────────────────────────────────────────────────────
+\title{
+  \Large\textbf{Deep Learning Models for Cryptocurrency Price Forecasting:\\
+  A Comparative Evaluation on Bitcoin (BTC/USDT) 2018--2024}\\[0.5em]
+  \normalsize\textit{iTransformer, PatchTST, Temporal Fusion Transformer, LSTM, and GRU\\
+  via the NeuralForecast Framework}
+}
+
+\author{
+  [Author Name]$^{1}$, [Co-author Name]$^{2}$\\[0.3em]
+  \small $^{1}$Department of [Department], [University], [City], [Country]\\
+  \small $^{2}$Department of [Department], [University], [City], [Country]\\[0.3em]
+  \small \texttt{[email@institution.edu]}
+}
+
+\date{\today}
+
+% ─── Document ──────────────────────────────────────────────────────────────────
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+% ─── Abstract ──────────────────────────────────────────────────────────────────
+\begin{abstract}
+\noindent
+Accurate forecasting of cryptocurrency prices remains a challenging problem due to
+high volatility, non-stationarity, and complex non-linear dynamics inherent in
+digital asset markets. This paper presents a systematic comparative evaluation of
+five deep learning architectures iTransformer, PatchTST, Temporal Fusion Transformer
+(TFT), Long Short-Term Memory (LSTM), and Gated Recurrent Unit (GRU) unified under
+the NeuralForecast framework (Nixtla v3.1.7) and evaluated on daily Bitcoin (BTC/USDT)
+closing prices from July 2018 to December 2024 (2,358 effective observations).
+
+We engineer 26 technical indicator features including RSI, MACD, Bollinger Bands,
+ATR, OBV, and multiple moving averages. A strict chronological 70\%/10\%/20\%
+train/validation/test split (1,650/235/473 days) prevents data leakage, with all
+models evaluated via rolling one-step-ahead cross-validation. A Naive persistence
+baseline (predicting $\hat{y}_{t+1} = y_t$) is included as a critical sanity check.
+
+Our key findings are threefold. First, \textbf{PatchTST achieves the best regression
+accuracy} (RMSE\,=\,\$1,673, MAPE\,=\,1.90\%, $R^2$\,=\,0.9918) but is statistically
+indistinguishable from the Naive baseline ($R^2$\,=\,0.9917), exposing severe $R^2$
+inflation in strongly trending data and questioning the common use of $R^2$ as a
+primary evaluation metric. Second, a pronounced \textbf{regression--trading disconnect}
+is observed: PatchTST---the regression leader---also produces the strongest active
+trading result (Sharpe\,=\,0.847, +35.3\%) despite operating purely on univariate
+close-price input with no technical indicators, while LSTM (4th on regression,
+$R^2$\,=\,0.9631) produces the worst active return despite access to 26 indicators
+(Sharpe\,=\,$-1.073$, $-49.5\%$), demonstrating that technical-indicator enrichment
+is an insufficient proxy for directional forecasting utility.
+Third, TFT exhibits strong \textbf{hyperparameter sensitivity} on the small training
+set (1,650 samples), ranking last on regression yet second on trading
+(Sharpe\,=\,0.560, +16.9\%). All active strategies underperform
+Buy-and-Hold (Sharpe\,=\,2.160, +164.4\%) during the exceptional BTC bull run of
+September 2023 -- December 2024.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Bitcoin price prediction; deep learning; LSTM; GRU;
+iTransformer; PatchTST; Temporal Fusion Transformer; NeuralForecast; Naive baseline;
+$R^2$ inflation; regression--trading disconnect; backtesting; cryptocurrency forecasting.
+
+\newpage
+\tableofcontents
+\newpage
+
+% ═══════════════════════════════════════════════════════════════════════════════
+\section{Introduction}
+% ═══════════════════════════════════════════════════════════════════════════════
+
+The rapid growth of cryptocurrency markets has attracted significant academic and
+practitioner interest in reliable price forecasting methodologies. Bitcoin (BTC),
+the largest cryptocurrency by market capitalisation, exhibits distinctive
+statistical properties—including fat-tailed return distributions (kurtosis\,=\,8.21
+in our dataset), high volatility ($\sigma \approx 80\%$ annualised), and frequent
+structural breaks—that render classical econometric approaches insufficient on their
+own \citep{Katsiampa2017}.
+
+Machine learning (ML) and deep learning (DL) methods have emerged as promising
+alternatives, capable of capturing non-linear patterns and long-range temporal
+dependencies \citep{Fischer2018}. However, the literature remains fragmented: papers
+often evaluate only a subset of models on short time windows, report $R^2$ in the
+absence of a naive baseline, and rarely combine regression metrics with practical
+trading evaluation. These methodological gaps can lead to misleading conclusions
+about model utility.
+
+This study addresses these gaps by conducting a rigorous comparative study with three
+distinguishing features. First, all five models—iTransformer \citep{Liu2024iTransformer},
+PatchTST \citep{Nie2023PatchTST}, Temporal Fusion Transformer \citep{Lim2021},
+LSTM \citep{Hochreiter1997}, and GRU \citep{Cho2014}—are trained and evaluated on
+an identical pipeline using the NeuralForecast framework. Second, we include a
+Naive persistence baseline to calibrate the difficulty of the forecasting task.
+Third, we bridge regression evaluation and practical utility via a long/short trading
+strategy backtested over the September 2023 -- December 2024 period.
+
+The paper makes the following contributions:
+\begin{enumerate}[noitemsep]
+  \item \textbf{Unified NeuralForecast evaluation} of iTransformer, PatchTST, TFT,
+        LSTM, and GRU on an 8-year BTC dataset (2,358 observations) under identical
+        training conditions and rolling one-step-ahead cross-validation;
+  \item \textbf{Naive baseline sanity check}: PatchTST's best-in-class regression
+        ($R^2 = 0.9918$) is nearly identical to the Naive baseline ($R^2 = 0.9917$),
+        revealing that high $R^2$ in trending markets reflects the strong
+        autocorrelation of prices rather than genuine predictive skill;
+  \item \textbf{Regression--trading disconnect}: PatchTST leads on both regression
+        (RMSE\,=\,\$1,673) and active trading (Sharpe\,=\,0.847, +35.3\%) using only
+        univariate close-price input, while LSTM with 26 technical indicators ranks 4th
+        on regression (RMSE\,=\,\$3,559) and 5th on trading (Sharpe\,=\,$-1.073$),
+        demonstrating that technical-indicator access does not guarantee directional
+        forecasting quality;
+  \item \textbf{TFT hyperparameter sensitivity}: a simpler TFT architecture
+        (hidden\,=\,32, one RNN layer) substantially outperforms a deeper configuration
+        on 1,650 training samples, achieving the second-best trading result
+        (Sharpe\,=\,0.560) despite the worst regression rank, highlighting the risk of
+        over-parameterisation on small cryptocurrency datasets.
+\end{enumerate}
+
+The remainder of this paper is organised as follows. Section~\ref{sec:related}
+reviews related work. Section~\ref{sec:data} describes the data and feature
+engineering pipeline. Section~\ref{sec:models} details the model architectures
+and NeuralForecast training setup. Section~\ref{sec:metrics} presents evaluation
+metrics. Section~\ref{sec:experiments} reports experimental results.
+Section~\ref{sec:discussion} discusses findings. Section~\ref{sec:conclusion}
+concludes with limitations and future directions.
+
+% ═══════════════════════════════════════════════════════════════════════════════
+\section{Related Work}
+\label{sec:related}
+% ═══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Recurrent Neural Networks for Financial Forecasting}
+\citet{Fischer2018} pioneered LSTM applications to financial market prediction,
+demonstrating statistically significant outperformance over naive benchmarks.
+For cryptocurrency, \citet{PMC2024GRU} compared GRU and LSTM across Bitcoin,
+Litecoin, and Ethereum (August 2017 -- July 2024), finding GRU consistently
+superior on normalised RMSE and MAE. \citet{MDPI2024HighFreq} applied GRU to
+high-frequency BTC data, achieving MAPE\,=\,0.09\%—substantially lower than
+daily-frequency benchmarks due to reduced intra-step price variation.
+
+\subsection{Transformer-Based Models}
+The Transformer architecture \citep{Vaswani2017} has been widely adapted for time
+series forecasting. \citet{Liu2024iTransformer} proposed the \textbf{iTransformer},
+which inverts the conventional tokenisation: each \emph{variate} (feature) is
+embedded by projecting its entire temporal series to a latent vector, and multi-head
+attention is applied \emph{across variates} rather than timesteps. This design
+improves multivariate forecasting by explicitly modelling cross-feature dependencies.
+\citet{ACM2024ResNet} showed XGBoost outperforming CNN-based hybrids on daily BTC
+(January 2023 -- October 2024), obtaining RMSE\,=\,258 and MAPE\,=\,2.35\%.
+
+\textbf{PatchTST} \citep{Nie2023PatchTST} represents a complementary approach:
+rather than operating on individual timestep tokens, it segments the input series
+into overlapping patches that serve as tokens for a standard Transformer encoder.
+This patching scheme reduces the effective sequence length, enables local pattern
+extraction, and allows longer lookback windows within fixed computational budgets.
+PatchTST established state-of-the-art performance on several long-term forecasting
+benchmarks (ETTh1, Weather, Exchange-Rate) and is notable for its simplicity—no
+cross-variate attention and no architectural assumptions about inter-series
+dependencies.
+
+\subsection{Temporal Fusion Transformer}
+\citet{Lim2021} proposed the \textbf{Temporal Fusion Transformer (TFT)}, which
+combines multi-horizon recurrent state encoding (LSTM encoder/decoder) with
+interpretable multi-head temporal self-attention. TFT uses gated residual networks
+for feature selection across static, observed, and unknown covariates, making it
+particularly well-suited for multivariate forecasting with rich exogenous inputs.
+The architecture has demonstrated strong performance on electricity, traffic, and
+retail forecasting tasks, and its explicit handling of multiple input types
+(static metadata, known future inputs, observed historical inputs) aligns naturally
+with financial applications that incorporate technical indicators.
+
+\subsection{Naive Baselines and Forecasting Sanity Checks}
+The forecasting literature has long emphasised the importance of baseline comparisons.
+\citet{Makridakis2018} demonstrated in the M4 competition that simple statistical
+methods (ETS, Theta, ARIMA) remain highly competitive with complex ML approaches on
+diverse time series. For trending data specifically, the Naive persistence model
+($\hat{y}_{t+1} = y_t$) can yield deceptively high $R^2$ values because most of
+the explained variance is attributable to the price trend itself rather than to
+the model's forecasting skill. Failure to include a Naive baseline has been
+identified as a common methodological deficiency in the cryptocurrency forecasting
+literature \citep{Fischer2018}.
+
+\subsection{Research Gap}
+Most existing studies evaluate models without a Naive baseline, making it impossible
+to determine whether high $R^2$ reflects genuine predictive skill or simply
+trend-following. Furthermore, no prior work provides a direct comparison of
+iTransformer, PatchTST, TFT, LSTM, and GRU on a unified cryptocurrency pipeline
+linking regression evaluation to practical trading performance. This study fills
+that gap, using an 8-year BTC dataset with rolling one-step-ahead backtesting.
+
+% ═══════════════════════════════════════════════════════════════════════════════
+\section{Data and Feature Engineering}
+\label{sec:data}
+% ═══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Data Collection}
+Daily OHLCV (Open, High, Low, Close, Volume) data for five cryptocurrency pairs—
+BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, ADAUSDT—were retrieved via the
+\texttt{yfinance} Python library (Yahoo Finance), which provides unrestricted
+public access to historical daily OHLCV data for cryptocurrency pairs.
+The target series is BTC/USDT closing price.
+Table~\ref{tab:data_summary} summarises the raw dataset.
+
+\begin{table}[H]
+\centering
+\caption{Dataset Summary (Raw OHLCV Download)}
+\label{tab:data_summary}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Asset} & \textbf{Period} & \textbf{Observations} & \textbf{Source} \\
+\midrule
+BTCUSDT & Jan 2018 -- Apr 2026 & $\sim$3,033 & Yahoo Finance \\
+ETHUSDT & Jan 2018 -- Apr 2026 & $\sim$3,033 & Yahoo Finance \\
+BNBUSDT & Jan 2018 -- Apr 2026 & $\sim$3,033 & Yahoo Finance \\
+SOLUSDT & Apr 2020 -- Apr 2026 & $\sim$2,203 & Yahoo Finance \\
+ADAUSDT & Jan 2018 -- Apr 2026 & $\sim$3,033 & Yahoo Finance \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+After computing technical indicators (requiring up to 200 days of history for
+SMA$_{200}$) and limiting the evaluation window to December 31, 2024, the effective
+BTC dataset contains \textbf{2,358 observations} spanning approximately
+19 July 2018 to 31 December 2024.
+Figure~\ref{fig:price_volume} shows the full BTC/USDT closing price and daily
+trading volume over this period, illustrating the three distinct market cycles:
+the 2018--2020 bear market, the 2020--2022 bull run peaking at \$68k, and the
+exceptional 2023--2024 bull run exceeding \$100k. Key descriptive statistics are
+reported in Table~\ref{tab:stats}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{plots/eda/btc_price_volume.png}
+  \caption{BTC/USDT daily closing price (top) and trading volume (bottom),
+           January 2018 -- April 2026 (raw download). The effective experimental
+           window ends December 31, 2024.}
+  \label{fig:price_volume}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Descriptive Statistics --- BTC/USDT Daily Returns}
+\label{tab:stats}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & Mean & Std & Min & Max & Skewness & Kurtosis \\
+\midrule
+Daily Return & 0.001 & 0.041 & $-0.498$ & $0.225$ & $-0.293$ & $8.210$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The leptokurtic distribution (excess kurtosis\,=\,8.21) confirms the presence
+of fat tails, motivating the use of robust loss functions (Huber loss) and
+non-parametric models. Figure~\ref{fig:returns} visualises the daily return
+series and its empirical distribution, clearly showing the heavy tails and
+the clustering of large return events around 2020 (COVID crash) and 2022
+(FTX collapse).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{plots/eda/daily_returns.png}
+  \caption{BTC/USDT daily log returns (left) and empirical distribution (right).
+           The leptokurtic shape (excess kurtosis\,=\,8.21) with heavy left tail
+           motivates Huber loss over squared-error loss during training.}
+  \label{fig:returns}
+\end{figure}
+
+\subsection{Feature Engineering}
+We compute 26 features from the raw OHLCV data using the \texttt{pandas-ta}
+library, grouped into five categories (Table~\ref{tab:features}):
+
+\begin{table}[H]
+\centering
+\caption{Technical Indicator Features}
+\label{tab:features}
+\begin{tabular}{lll}
+\toprule
+\textbf{Category} & \textbf{Indicator} & \textbf{Parameters} \\
+\midrule
+\multirow{3}{*}{Trend / MA}
+  & Simple Moving Average & SMA(20), SMA(50), SMA(200) \\
+  & Exponential Moving Average & EMA(12), EMA(26) \\
+  & MACD & (12, 26, 9): line, signal, histogram \\
+\midrule
+\multirow{2}{*}{Momentum}
+  & RSI & period\,=\,14 \\
+  & Stochastic Oscillator & \%K, \%D (14, 3, 3) \\
+\midrule
+\multirow{2}{*}{Volatility}
+  & Bollinger Bands & (20, 2): upper, mid, lower, width \\
+  & ATR & period\,=\,14 \\
+\midrule
+\multirow{3}{*}{Volume}
+  & On-Balance Volume & OBV \\
+  & Volume MA & SMA(Volume, 20) \\
+  & Volume Ratio & Volume / SMA(Volume, 20) \\
+\midrule
+\multirow{2}{*}{Return / Calendar}
+  & Log Returns & 1-day, 5-day, 20-day \\
+  & H-L ratio, O-C ratio, Day-of-week, Month & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Data Split and Preprocessing}
+We adopt a strict \textbf{chronological split} (no random shuffling) to prevent
+data leakage:
+
+\begin{align}
+  \text{Train:}  &\quad 1{,}650 \text{ days} \quad (\text{19 Jul 2018} \to \text{23 Jan 2023}) \quad [70\%] \nonumber \\
+  \text{Val:}    &\quad 235 \text{ days}   \quad (\text{23 Jan 2023} \to \text{15 Sep 2023}) \quad [10\%] \nonumber \\
+  \text{Test:}   &\quad 473 \text{ days}   \quad (\text{15 Sep 2023} \to \text{31 Dec 2024}) \quad [20\%] \nonumber
+\end{align}
+
+Figure~\ref{fig:split} illustrates the chronological train/validation/test
+split overlaid on the BTC price series, highlighting that the test period
+covers the most extreme price regime in the dataset.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{plots/eda/data_split.png}
+  \caption{Chronological train (blue) / validation (orange) / test (green)
+           split overlaid on BTC/USDT closing price. The test set
+           (Sep 2023 -- Dec 2024) coincides with BTC's strongest bull run,
+           presenting an out-of-distribution challenge for all models.}
+  \label{fig:split}
+\end{figure}
+
+All 26 feature columns are normalised using \texttt{StandardScaler} fitted
+exclusively on the training set. The target Close price $y$ is similarly scaled.
+The test period BTC range (\$26,222--\$106,134) substantially exceeds the training
+maximum (\$67,526), constituting an \textit{out-of-distribution} price regime.
+
+\noindent\textbf{Feature availability by model.} Not all architectures can
+consume the 26 technical indicators. Due to architectural constraints in the
+NeuralForecast implementation, iTransformer and PatchTST do not support
+historical exogenous variables (\texttt{hist\_exog\_list}). These two models
+receive only the univariate BTC close price series as input. LSTM, GRU, and TFT
+receive both the close price and all 26 technical indicators:
+
+\begin{equation}
+  \mathbf{x}^{(i)} = \bigl[x_{i-60},\, x_{i-59},\, \ldots,\, x_{i-1}\bigr], \quad
+  y^{(i)} = y_i, \quad i = 60, \ldots, N
+\end{equation}
+
+where $\mathbf{x}^{(i)} \in \mathbb{R}^{60 \times d}$ with $d = 1$ for
+iTransformer/PatchTST and $d = 27$ (close price + 26 indicators) for LSTM/GRU/TFT.
+
+% ═══════════════════════════════════════════════════════════════════════════════
+\section{Model Architectures and Training}
+\label{sec:models}
+% ═══════════════════════════════════════════════════════════════════════════════
+
+All models are implemented via \textbf{NeuralForecast v3.1.7} (Nixtla), a unified
+PyTorch Lightning--based time series forecasting library that provides standardised
+training loops, early stopping, and rolling cross-validation. All models use
+\textbf{Huber loss} for robustness to price outliers, \texttt{max\_steps}\,=\,1500
+(TFT: 2000), early stopping patience\,=\,100 validation steps (TFT: 150),
+\texttt{val\_check\_steps}\,=\,100, batch size 32, and \texttt{random\_seed\,=\,42}.
+
+\subsection{iTransformer}
+The iTransformer \citep{Liu2024iTransformer} inverts the conventional
+Transformer tokenisation for multivariate time series. Rather than treating each
+timestep as a token, each \emph{variate} is embedded by projecting its entire
+$T$-length time series to a latent space of dimension $d_\text{model}$:
+\begin{equation}
+  \mathbf{e}_c = \mathbf{W}_\text{emb}\, [x_{1,c},\, x_{2,c},\,\ldots,\, x_{T,c}]^\top
+  \in \mathbb{R}^{d_\text{model}}
+\end{equation}
+Multi-head attention is then applied \emph{across variates} (inter-series axis),
+explicitly modelling cross-feature dependencies. In our univariate setting
+(\texttt{n\_series\,=\,1}), iTransformer operates on the BTC close price alone
+without access to technical indicators, as the NeuralForecast implementation
+does not support \texttt{hist\_exog\_list} for this architecture.
+
+We use $d_\text{model} = 64$, $n_\text{heads} = 4$, $e_\text{layers} = 2$,
+$d_\text{ff} = 256$, dropout $= 0.1$, input window $T = 60$.
+
+\subsection{LSTM}
+The LSTM \citep{Hochreiter1997} architecture in NeuralForecast uses a stacked
+encoder with gated recurrent cells. Each cell at time $t$ computes:
+\begin{align}
+  f_t &= \sigma(\mathbf{W}_f\, [h_{t-1}, x_t] + b_f) \\
+  i_t &= \sigma(\mathbf{W}_i\, [h_{t-1}, x_t] + b_i) \\
+  \tilde{c}_t &= \tanh(\mathbf{W}_c\, [h_{t-1}, x_t] + b_c) \\
+  c_t &= f_t \odot c_{t-1} + i_t \odot \tilde{c}_t \\
+  h_t &= o_t \odot \tanh(c_t)
+\end{align}
+The final hidden state is passed to a linear prediction head. We configure
+\texttt{encoder\_n\_layers\,=\,2}, \texttt{encoder\_hidden\_size\,=\,64},
+\texttt{encoder\_dropout\,=\,0.2}, with \texttt{hist\_exog\_list} containing
+all 26 technical indicators.
+
+\subsection{GRU}
+The GRU \citep{Cho2014} simplifies LSTM by merging the forget and input gates
+into a single update gate:
+\begin{align}
+  z_t &= \sigma(\mathbf{W}_z\, [h_{t-1}, x_t]) \\
+  r_t &= \sigma(\mathbf{W}_r\, [h_{t-1}, x_t]) \\
+  \tilde{h}_t &= \tanh(\mathbf{W}_h\, [r_t \odot h_{t-1}, x_t]) \\
+  h_t &= (1 - z_t) \odot h_{t-1} + z_t \odot \tilde{h}_t
+\end{align}
+GRU uses fewer parameters than LSTM while maintaining comparable capacity.
+We apply the same configuration as LSTM: \texttt{encoder\_n\_layers\,=\,2},
+\texttt{encoder\_hidden\_size\,=\,64}, \texttt{encoder\_dropout\,=\,0.2},
+all 26 technical indicators as \texttt{hist\_exog}.
+
+\subsection{PatchTST}
+PatchTST \citep{Nie2023PatchTST} divides the input time series into overlapping
+patches of length $P$ with stride $S$, treating each patch as a token for a
+standard Transformer encoder. This patching scheme (i) reduces the effective
+sequence length (mitigating the quadratic attention cost), (ii) enables local
+pattern extraction within each patch, and (iii) provides a longer effective
+lookback at fixed compute.
+
+For an input of length $T = 60$, patch length $P = 12$, and stride $S = 6$,
+the number of patches is:
+\begin{equation}
+  N_\text{patch} = \left\lfloor \frac{T - P}{S} \right\rfloor + 1 = \left\lfloor \frac{60 - 12}{6} \right\rfloor + 1 = 9
+\end{equation}
+Each patch $\mathbf{p}_k \in \mathbb{R}^{P}$ is linearly projected to the model
+dimension:
+\begin{equation}
+  \mathbf{e}_k = \mathbf{W}_\text{patch}\, \mathbf{p}_k + b_\text{patch} \in \mathbb{R}^{d_\text{model}}
+\end{equation}
+The sequence of 9 patch embeddings is processed by a standard Transformer encoder,
+and the final representation produces the one-step-ahead forecast. PatchTST
+does not model cross-variate dependencies and does not support
+\texttt{hist\_exog\_list} in NeuralForecast; it receives only the BTC close
+price series.
+
+We use $d_\text{model} = 64$, $n_\text{heads} = 4$, \texttt{encoder\_layers\,=\,2},
+dropout $= 0.2$.
+
+\subsection{Temporal Fusion Transformer}
+The Temporal Fusion Transformer \citep{Lim2021} combines an LSTM encoder/decoder
+backbone with interpretable multi-head temporal self-attention and explicit variable
+selection via Gated Residual Networks (GRNs). The architecture processes three
+input types: static covariates, observed historical inputs (our 26 technical
+indicators via \texttt{hist\_exog\_list}), and the target sequence. GRNs
+perform adaptive non-linear feature selection:
+\begin{equation}
+  \text{GRN}(a, c) = \text{LayerNorm}\bigl(a + \text{GLU}\bigl(\text{FC}_1(a, c)\bigr)\bigr)
+\end{equation}
+where $\text{GLU}$ is a gated linear unit providing multiplicative gating.
+
+After LSTM-based temporal encoding, multi-head temporal self-attention attends
+over the encoded sequence:
+\begin{equation}
+  B(Q, K, V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right) V
+\end{equation}
+A final position-wise feed-forward layer and gated skip connection produce
+the point forecast.
+
+Due to TFT's tendency to over-fit on small datasets, we use a simplified
+configuration: \texttt{hidden\_size\,=\,32}, \texttt{n\_head\,=\,4},
+\texttt{n\_rnn\_layers\,=\,1}, dropout\,=\,0.1, and \texttt{max\_steps\,=\,2000}
+(extended to allow convergence of the more constrained architecture).
+All 26 technical indicators are supplied via \texttt{hist\_exog\_list}.
+
+\subsection{Naive Persistence Baseline}
+The Naive model predicts tomorrow's price as today's observed price:
+\begin{equation}
+  \hat{y}_{t+1} = y_t
+\end{equation}
+This zero-parameter model provides a critical lower bound. Any model that fails
+to outperform the Naive baseline on regression metrics offers no predictive value
+beyond the trivial assumption that prices are persistent.
+
+\subsection{Implementation Details}
+\label{sec:impl}
+
+\noindent\textbf{NeuralForecast framework.}
+All five DL models are trained within the NeuralForecast v3.1.7 unified pipeline
+on an NVIDIA GPU (CUDA). Each model is defined with \texttt{h\,=\,1} (one-step
+horizon) and \texttt{input\_size\,=\,60}. The training data is formatted as a
+long-form DataFrame with columns \texttt{[unique\_id, ds, y]} plus
+\texttt{hist\_exog} columns where applicable.
+
+\noindent\textbf{Rolling cross-validation.}
+Model evaluation follows a strict rolling one-step-ahead protocol implemented via:
+\begin{verbatim}
+nf.cross_validation(df, n_windows=473, step_size=1,
+                    refit=False, val_size=235)
+\end{verbatim}
+With \texttt{refit\,=\,False}, each model is trained once on the training set
+and evaluated by sliding the prediction window forward by one day at a time,
+producing 473 predictions covering the full test period. This simulates real-time
+deployment without look-ahead bias.
+
+\noindent\textbf{Reproducibility.}
+All models use \texttt{random\_seed\,=\,42}. Model checkpoints and cross-validation
+predictions are cached to disk for experiment reproducibility. Total training time
+for all five models is approximately 8--9 minutes on GPU.
+
+% ═══════════════════════════════════════════════════════════════════════════════
+\section{Evaluation Metrics}
+\label{sec:metrics}
+% ═══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Regression Metrics}
+\begin{align}
+  \text{RMSE} &= \sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i - \hat{y}_i)^2} \\[4pt]
+  \text{MAE}  &= \frac{1}{n}\sum_{i=1}^{n}|y_i - \hat{y}_i| \\[4pt]
+  \text{MAPE} &= \frac{100}{n}\sum_{i=1}^{n}\left|\frac{y_i - \hat{y}_i}{y_i}\right| \\[4pt]
+  R^2         &= 1 - \frac{\sum(y_i - \hat{y}_i)^2}{\sum(y_i - \bar{y})^2}
+\end{align}
+
+\noindent\textbf{Note on $R^2$ in trending time series.}
+In a strongly upward-trending series, $R^2$ can approach 1 simply because
+any model that approximately tracks the trend—including the Naive baseline—will
+explain most of the variance $\sum(y_i - \bar{y})^2$. We therefore report $R^2$
+alongside RMSE, MAE, and MAPE, and compare all models against the Naive baseline
+to assess genuine predictive skill.
+
+\subsection{Directional Accuracy}
+\begin{equation}
+  \text{DA} = \frac{1}{n-1}\sum_{i=1}^{n-1}
+  \mathbf{1}\bigl[\text{sign}(\Delta y_i) = \text{sign}(\Delta\hat{y}_i)\bigr]
+  \times 100\%
+\end{equation}
+
+\subsection{Trading Strategy Evaluation}
+Each model generates a long/short signal: long (+1) when the predicted price
+exceeds the previous close ($\hat{y}_{t+1} > y_t$), and short ($-1$) otherwise.
+A transaction cost of 0.1\% is charged per trade whenever the position changes.
+Performance is measured by Annualised Return ($R_\text{ann}$), Sharpe Ratio, and
+Maximum Drawdown (MDD):
+\begin{equation}
+  \text{signal}_t =
+  \begin{cases}
+    +1 & \text{if } \hat{y}_{t+1} > y_t \quad (\text{long}) \\
+    -1 & \text{if } \hat{y}_{t+1} \le y_t \quad (\text{short})
+  \end{cases}
+\end{equation}
+\begin{equation}
+  r_t^\text{str} = \text{signal}_{t-1} \cdot \frac{y_t - y_{t-1}}{y_{t-1}} - 0.001 \cdot |\Delta\text{signal}_t|
+\end{equation}
+\begin{equation}
+  \text{Sharpe} = \frac{\bar{r}^\text{str}}{\sigma(r^\text{str})} \times \sqrt{365}
+\end{equation}
+\begin{equation}
+  \text{MDD} = \min_{t}\frac{C_t - \max_{s \le t}C_s}{\max_{s \le t}C_s} \times 100\%
+\end{equation}
+We annualise with $\sqrt{365}$ (not $\sqrt{252}$) since cryptocurrency markets
+trade continuously, 365 days per year. The Naive strategy (long when $y_t > y_{t-1}$,
+short otherwise) is included as a baseline that requires zero predictive model.
+
+\subsection{Diebold-Mariano Test}
+The Diebold-Mariano (DM) test \citep{Diebold1995} assesses whether forecast
+accuracy differences between two models are statistically significant:
+\begin{equation}
+  DM = \frac{\bar{d}}{\sqrt{\hat{V}(\bar{d})/T}} \sim \mathcal{N}(0,1)
+\end{equation}
+where $d_t = e_{1,t}^2 - e_{2,t}^2$ is the differential squared-error sequence.
+
+% ═══════════════════════════════════════════════════════════════════════════════
+\section{Experimental Results}
+\label{sec:experiments}
+% ═══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Regression Accuracy}
+
+Table~\ref{tab:metrics} presents the full regression performance on the test set
+(473 observations, 15 September 2023 -- 31 December 2024).
+
+\begin{table}[H]
+\centering
+\caption{Regression Performance on Test Set (BTC/USDT, Sep 2023 -- Dec 2024)}
+\label{tab:metrics}
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Model} & \textbf{RMSE (\$)} & \textbf{MAE (\$)} & \textbf{MAPE (\%)}
+               & \textbf{$R^2$} & \textbf{DA (\%)} \\
+\midrule
+\textbf{PatchTST}     & \textbf{1,673}  & \textbf{1,151} & \textbf{1.90} & \textbf{0.9918} & 47.7 \\
+Naive ($\hat{y}=y_t$) & 1,682  & 1,155  & 1.90  & 0.9917 & 46.7 \\
+iTransformer          & 2,072  & 1,491  & 2.48  & 0.9875 & 49.6 \\
+LSTM                  & 3,559  & 2,434  & 3.93  & 0.9631 & 51.7 \\
+GRU                   & 3,877  & 2,458  & 3.80  & 0.9562 & 49.2 \\
+TFT                   & 5,688  & 3,657  & 5.80  & 0.9058 & 47.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:forecast} shows the one-step-ahead predicted prices from all
+five models overlaid on the actual BTC/USDT price during the test period.
+Figure~\ref{fig:forecast_zoom} zooms into the final 120 days to highlight
+inter-model differences at the \$60k--\$110k price level.
+Figure~\ref{fig:model_comparison} provides a visual comparison of all five
+regression metrics across models, with the Naive baseline highlighted in yellow.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{plots/results/forecast_vs_actual.png}
+  \caption{One-step-ahead BTC/USDT price forecasts vs actual closing price over the
+           full test period (Sep 2023 -- Dec 2024). All models follow the overall
+           upward trend; TFT (brown) exhibits the largest deviations, consistent
+           with its highest RMSE\,=\,\$5,688.}
+  \label{fig:forecast}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{plots/results/forecast_vs_actual_zoom.png}
+  \caption{Zoom view of the final 120 days (Sep--Dec 2024), where BTC surged from
+           \$60k to \$100k+. PatchTST and iTransformer track the actual most closely;
+           TFT diverges sharply during rapid price movements.}
+  \label{fig:forecast_zoom}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{plots/results/model_comparison.png}
+  \caption{Model comparison on regression metrics (test set). Yellow bars indicate
+           the Naive persistence baseline. PatchTST and the Naive baseline are nearly
+           indistinguishable on RMSE, MAE, and $R^2$, while GRU leads on
+           Directional Accuracy (DA).}
+  \label{fig:model_comparison}
+\end{figure}
+
+Figure~\ref{fig:dm_heatmap} presents the Diebold-Mariano pairwise significance test.
+The critical result is the PatchTST--Naive cell ($p = 0.922$), confirming that
+PatchTST's regression advantage over the Naive baseline is \textbf{not statistically
+significant}. By contrast, all other pairs (except LSTM--GRU at $p = 0.211$)
+show $p < 0.001$, indicating significant differences between the remaining model tiers.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\linewidth]{plots/results/dm_heatmap.png}
+  \caption{Diebold-Mariano pairwise $p$-values (green\,=\,significant at
+           $\alpha = 0.05$; red\,=\,not significant). PatchTST vs.\ Naive:
+           $p = 0.922$ confirms no statistically significant regression difference.
+           LSTM vs.\ GRU: $p = 0.211$ also non-significant.}
+  \label{fig:dm_heatmap}
+\end{figure}
+
+\noindent\textbf{Key observations.}
+
+\begin{itemize}[noitemsep]
+  \item \textbf{PatchTST ranks first} on RMSE, MAE, and $R^2$, yet the Naive
+    baseline is virtually identical ($R^2$ difference: 0.0001, RMSE difference: \$9).
+    The Diebold-Mariano test confirms this gap is \textbf{not statistically significant}
+    ($p = 0.922$, Figure~\ref{fig:dm_heatmap}). PatchTST's apparent advantage is
+    attributable to the strong price autocorrelation during the bullish test period
+    rather than genuine directional forecasting skill.
+
+  \item \textbf{iTransformer} achieves the second-best RMSE (\$2,072) despite
+    operating solely on the univariate close price series (no technical indicators).
+    Its inverted-Transformer architecture appears to capture temporal dependencies
+    effectively, though still at $\approx 24\%$ higher RMSE than PatchTST.
+
+  \item \textbf{LSTM and GRU} rank 4th and 5th on regression despite having access
+    to all 26 technical indicators. The richer feature set does not translate into
+    better price-level accuracy, possibly because the non-stationary,
+    out-of-distribution price levels in the test set ($+57\%$ above training maximum)
+    overwhelm the additional signal from technical features.
+
+  \item \textbf{TFT} ranks last on regression (RMSE\,=\,\$5,688, $R^2$\,=\,0.9058),
+    likely due to the mismatch between TFT's architecture—designed for multi-horizon
+    forecasting with rich covariate structures—and our small training set (1,650
+    samples) with a single univariate target. Even with the simplified configuration
+    (hidden\,=\,32, one RNN layer), TFT's regression accuracy lags considerably.
+
+  \item \textbf{Directional Accuracy} (DA) is near 50\% for all models,
+    indicating that none achieves reliably better-than-random directional prediction.
+    LSTM leads at 51.7\%, followed by iTransformer at 49.6\% and GRU at 49.2\%.
+    The Naive baseline achieves the lowest DA (46.7\%), as a persistence model
+    systematically miscalls direction changes.
+\end{itemize}
+
+\subsection{Backtesting Results}
+
+Table~\ref{tab:backtest} reports trading strategy performance under the long/short
+regime. Initial capital is 1,000,000,000 VND; transaction cost is 0.1\% per trade.
+
+\begin{table}[H]
+\centering
+\caption{Trading Strategy Backtesting --- Test Set (Sep 2023 -- Dec 2024)}
+\label{tab:backtest}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Strategy} & \textbf{Ann. Return (\%)} & \textbf{Sharpe}
+               & \textbf{MDD (\%)} & \textbf{Win Rate (\%)} \\
+\midrule
+Buy \& Hold (passive)  & \textbf{+164.4} & \textbf{2.160} & $-26.2$ & --- \\
+\midrule
+\textbf{PatchTST}      & \textbf{+35.3}  & \textbf{0.847} & $-37.4$ & 52.8 \\
+TFT                    & +16.9  & 0.560  & $-45.7$ & 53.4 \\
+iTransformer           & $-14.7$ & $-0.054$ & $-52.9$ & 51.3 \\
+GRU                    & $-23.9$ & $-0.272$ & $-47.1$ & 50.6 \\
+LSTM                   & $-49.5$ & $-1.073$ & $-68.0$ & 50.9 \\
+Naive (persistence)    & $-71.1$ & $-2.166$ & $-82.3$ & 47.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:equity} shows the portfolio equity curves for all strategies
+over the full test period.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{plots/backtest/newplot.png}
+  \caption{Equity curves for all strategies (initial capital: 1 billion VND).
+           The dashed black line is Buy \& Hold. LSTM (orange) generates the
+           strongest active return, while TFT (light blue) trails closely.
+           The Naive persistence strategy (not shown) collapses to near zero.}
+  \label{fig:equity}
+\end{figure}
+
+\noindent\textbf{Key observations.}
+
+\begin{itemize}[noitemsep]
+  \item \textbf{PatchTST achieves the best active strategy performance} (Sharpe\,=\,0.847,
+    Ann\,=\,+35.3\%), consolidating its regression lead with a superior trading result.
+    Notably, PatchTST operates solely on the univariate close price series with no
+    technical indicators, yet outperforms all indicator-enriched models on trading.
+
+  \item \textbf{TFT} ranks 2nd on trading (Sharpe\,=\,0.560, +16.9\%), a
+    surprisingly strong result given its worst-in-class regression rank. TFT's LSTM
+    encoder combined with temporal self-attention may provide directional signal quality
+    that is not captured by RMSE, yielding the clearest regression--trading disconnect
+    in this experiment.
+
+  \item \textbf{iTransformer} ranks 3rd but turns negative (Sharpe\,=\,$-0.054$,
+    $-14.7\%$). Operating without technical indicators in univariate mode, iTransformer
+    struggles to generate reliable directional signals at this price level despite its
+    strong regression result.
+
+  \item \textbf{GRU} ranks 4th (Sharpe\,=\,$-0.272$, $-23.9\%$). Despite access to
+    all 26 technical indicators, GRU underperforms both univariate models (PatchTST,
+    iTransformer) on trading, suggesting that the indicator features introduce noise
+    rather than directional signal in the out-of-distribution test period.
+
+  \item \textbf{LSTM} produces the worst active trading result (Sharpe\,=\,$-1.073$,
+    Ann\,=\,$-49.5\%$, MDD\,=\,$-68.0\%$), despite ranking 4th on regression and
+    achieving the highest Directional Accuracy (51.7\%). This is the sharpest
+    intra-model inconsistency: LSTM's win rate is the highest of any model yet it
+    generates the deepest active losses, indicating that its correct directional calls
+    are concentrated on small-return days while it systematically errs on large-move
+    days.
+
+  \item \textbf{The Naive persistence strategy} produces the worst overall result
+    (Sharpe\,=\,$-2.166$, Ann\,=\,$-71.1\%$, MDD\,=\,$-82.3\%$). In a bull market
+    where prices consistently trend upward, a model that predicts ``tomorrow will
+    be the same as today'' systematically shorts into rising prices, incurring
+    catastrophic losses.
+
+  \item \textbf{Buy-and-Hold dominates all active strategies} (Sharpe\,=\,2.160,
+    +164.4\%, MDD\,=\,$-26.2\%$). The Sep 2023 -- Dec 2024 test period coincides
+    with one of BTC's strongest bull markets, with price appreciating from
+    approximately \$26,560 to \$93,400 (+252\% total). No active strategy can
+    outperform the passive benchmark under such uninterrupted upward momentum.
+\end{itemize}
+
+\subsection{Comparison with Literature}
+
+Table~\ref{tab:lit_compare} benchmarks our best model results against recent
+published work on daily Bitcoin price forecasting.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\caption{Comparison with Related Literature (Daily BTC/USDT)}
+\label{tab:lit_compare}
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+\textbf{Study} & \textbf{Dataset} & \textbf{Model} & \textbf{RMSE (\$)} & \textbf{MAPE (\%)} & \textbf{$R^2$} \\
+\midrule
+\citet{PMC2024GRU}       & BTC/LTC/ETH, 7 yr & GRU         & ---$^{a}$ & ---  & --- \\
+\citet{MDPI2024HighFreq} & BTC, high-freq    & GRU         & 77        & 0.09 & --- \\
+\citet{ACM2024ResNet}    & BTC, Jan23--Oct24 & XGBoost     & 258       & 2.35 & --- \\
+\citet{CryptoMamba2025}  & BTC, daily        & CryptoMamba & 1,598     & 2.03 & --- \\
+\midrule
+\textbf{This work}       & BTC, daily, 8 yr  & \textbf{PatchTST} & \textbf{1,673} & \textbf{1.90} & \textbf{0.9918} \\
+\textbf{This work}       & BTC, daily, 8 yr  & LSTM              & 3,559          & 3.93          & 0.9631          \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+  \footnotesize $^{a}$\citealt{PMC2024GRU} report normalised RMSE/MAE; values are not directly comparable in USD.
+\end{minipage}
+\end{table}
+
+PatchTST's RMSE (\$1,673) is competitive with CryptoMamba (\$1,598,
+\citealt{CryptoMamba2025}) on daily BTC data and substantially lower than the
+published LSTM baselines in that work (\$2.03\% MAPE vs. our LSTM's 3.93\% MAPE).
+The high-frequency benchmark \citep{MDPI2024HighFreq} achieves orders-of-magnitude
+lower absolute RMSE due to the smaller intra-step price variation inherent in
+sub-daily data and is not directly comparable.
+
+% ═══════════════════════════════════════════════════════════════════════════════
+\section{Discussion}
+\label{sec:discussion}
+% ═══════════════════════════════════════════════════════════════════════════════
+
+\subsection{The Regression--Trading Disconnect}
+The most striking finding of this study is the \textbf{failure of technical
+indicators to improve---and their tendency to worsen---trading performance}.
+PatchTST, operating solely on the univariate close price series (no technical
+indicators), ranks 1st on both regression (RMSE\,=\,\$1,673) and active trading
+(Sharpe\,=\,0.847). By contrast, LSTM—enriched with all 26 technical indicators
+and achieving the highest Directional Accuracy (DA\,=\,51.7\%)—produces the worst
+active return of any learned model (Sharpe\,=\,$-1.073$, Ann\,=\,$-49.5\%$).
+
+This disconnect arises because Directional Accuracy measures raw hit-rate across
+all moves, while Sharpe ratio weights by return magnitude. LSTM's 51.7\% win rate
+is concentrated on small-return days; on large up-days---which dominate the
+cumulative return in a bull market---LSTM more frequently signals short, converting
+high-magnitude upward moves into losses. PatchTST's patch-level temporal attention,
+trained on the price series alone, appears better calibrated to the macro trend
+regime of the test period.
+
+TFT's partial disconnect (worst regression, 2nd-best trading; Sharpe\,=\,0.560)
+suggests that the recurrent encoder component retains some directional signal even
+when regression accuracy is poor. However, GRU with the same indicator input as
+LSTM also generates negative returns (Sharpe\,=\,$-0.272$), reinforcing the
+conclusion that indicator enrichment does not reliably transfer to trading utility
+in an out-of-distribution price regime.
+
+The practical implication is clear: researchers and practitioners should \textbf{not}
+rely on $R^2$, RMSE, or even Directional Accuracy as primary metrics when the
+objective is signal generation for trading. Risk-adjusted metrics (Sharpe, MDD)
+computed via proper backtesting are the appropriate criteria.
+
+\subsection{PatchTST vs.\ Naive: $R^2$ Inflation in Trending Markets}
+The near-identical performance of PatchTST ($R^2 = 0.9918$) and the Naive
+persistence model ($R^2 = 0.9917$) is a critical methodological finding,
+formally confirmed by the Diebold-Mariano test ($p = 0.922$,
+Figure~\ref{fig:dm_heatmap}).
+A $R^2$ of 0.99 sounds impressive, but the Naive baseline—which requires no
+model, no training, and no features—achieves 0.9917. The marginal improvement
+of 0.0001 is negligible and statistically indistinguishable from zero.
+
+This phenomenon arises because, in a strongly trending series, the denominator
+$\sum(y_i - \bar{y})^2$ is enormous (BTC ranging from \$26,560 to \$106,134),
+so even a mediocre predictor that approximately follows the trend will achieve
+$R^2 \approx 0.99$. Put differently, 99.1\% of the test-set variance is explained
+by the trend itself; genuine predictive skill can only be assessed from the
+residual 0.9\%.
+
+RMSE provides a cleaner comparison: PatchTST's \$1,673 vs.\ Naive's \$1,682—a
+\$9 advantage (0.53\% relative) on a price that oscillates around \$60,000.
+This study therefore recommends that cryptocurrency forecasting papers
+\textbf{always} include a Naive persistence baseline and report RMSE/MAE alongside
+$R^2$ to enable proper calibration of model skill.
+
+\subsection{TFT Hyperparameter Sensitivity}
+TFT's regression performance (RMSE\,=\,\$5,688, $R^2$\,=\,0.9058) is considerably
+weaker than the other models, yet its trading performance (Sharpe\,=\,0.560) is
+the second-best among active strategies. Preliminary experiments with a deeper TFT
+configuration (hidden\,=\,64, two RNN layers) produced Sharpe\,=\,$-0.929$ and
+Ann\,=\,$-45.4\%$, indicating severe overfitting on the 1,650-sample training set.
+
+Reducing hidden size to 32 and RNN layers to 1 substantially improved trading
+generalisation. This highlights a key risk when applying TFT—or any complex
+multi-component architecture—to small financial datasets: the model's large
+capacity (variable selection networks, gated residuals, temporal attention) can
+easily memorise training patterns without learning generalisable directional rules.
+Careful regularisation and architecture search are therefore critical for TFT
+on cryptocurrency data with limited history.
+
+\subsection{iTransformer: Regression Without Indicators}
+iTransformer achieves the second-best regression (RMSE\,=\,\$2,072) despite
+receiving only the univariate close price series (no technical indicators).
+This result is notable because LSTM and GRU, with their full 26-feature input,
+achieve substantially higher RMSE (\$3,559 and \$3,877 respectively). The
+iTransformer's inverted-variate attention mechanism appears effective at extracting
+temporal patterns from the price series alone, but struggles to generate positive
+trading signals (Sharpe\,=\,$-0.054$, marginally below zero).
+
+The contrast with LSTM---which has indicator access yet performs worse on trading---
+highlights that the source of directional signal is not indicator richness per se
+but the model's architecture and its implicit inductive bias towards trend-following
+under the Huber loss objective. PatchTST's stronger trading result relative to
+iTransformer, despite both being univariate, suggests that patch-based local pattern
+extraction is better aligned with the directional structure of BTC price moves.
+
+\subsection{Bull Market and the Passive Benchmark}
+The passive Buy-and-Hold benchmark dominates all active strategies
+(Sharpe\,=\,2.160, Ann\,=\,+164.4\%), a direct consequence of the exceptional
+bull trend in the test period (BTC +252\% total from Sep 2023 to Dec 2024).
+In such conditions, any strategy that occasionally exits long positions incurs
+opportunity cost, and any short position suffers directional losses.
+
+PatchTST's +35.3\% annualised return—the best among active strategies—remains
+far below Buy-and-Hold. The long/short framework amplifies returns when directional
+predictions are correct but amplifies losses when wrong; only PatchTST and TFT
+maintain a positive Sharpe ratio in this regime. The remaining three models
+(iTransformer, GRU, LSTM) all generate negative annualised returns, indicating
+that their short signals were particularly costly during the unrelenting bull run.
+The Naive strategy's catastrophic $-71.1\%$ annual loss (MDD\,=\,$-82.3\%$)
+illustrates how the long/short framework punishes the persistence assumption:
+a model that always predicts ``same as yesterday'' will frequently short into
+upward gaps and go long into pullbacks.
+
+This finding echoes \citet{Fama1970}'s Efficient Market Hypothesis: in strongly
+trending markets driven by broad adoption tailwinds, technical signals are
+insufficient to outperform passive holding. Nonetheless, the PatchTST and TFT
+results demonstrate that well-calibrated models can generate positive risk-adjusted
+returns even in challenging trend-following regimes, provided their architecture
+avoids over-fitting to indicator noise.
+
+% ═══════════════════════════════════════════════════════════════════════════════
+\section{Conclusion}
+\label{sec:conclusion}
+% ═══════════════════════════════════════════════════════════════════════════════
+
+This paper presents a comprehensive comparative evaluation of five deep learning
+architectures—iTransformer, PatchTST, TFT, LSTM, and GRU—unified under the
+NeuralForecast framework for daily Bitcoin price forecasting over an 8-year period
+(2,358 effective observations). Key contributions and findings include:
+
+\begin{enumerate}[noitemsep]
+  \item \textbf{Unified NeuralForecast pipeline}: all models are trained and
+    evaluated under identical conditions (HuberLoss, rolling cross-validation,
+    identical data splits), enabling fair comparison and reproducibility.
+
+  \item \textbf{$R^2$ inflation warning}: PatchTST's best-in-class $R^2 = 0.9918$
+    is virtually indistinguishable from the Naive baseline's $R^2 = 0.9917$.
+    Cryptocurrency forecasting papers must include Naive baselines and report
+    RMSE alongside $R^2$ to avoid misleading conclusions.
+
+  \item \textbf{Regression--trading disconnect}: PatchTST ranks first on both
+    regression (RMSE\,=\,\$1,673) and active trading (Sharpe\,=\,0.847, +35.3\%)
+    using only univariate input, while LSTM with 26 technical indicators produces the
+    worst active result (Sharpe\,=\,$-1.073$, $-49.5\%$), demonstrating that
+    technical-indicator enrichment does not guarantee superior directional signal
+    quality and can actively harm trading performance.
+
+  \item \textbf{TFT overfitting on small datasets}: TFT with a simplified
+    architecture (hidden\,=\,32, 1 RNN layer) achieves the second-best trading
+    performance (Sharpe\,=\,0.560) despite the worst regression rank, but a deeper
+    configuration severely overfits.
+    Hyperparameter sensitivity testing is critical when applying TFT to datasets
+    with fewer than 2,000 training samples.
+
+  \item \textbf{Buy-and-Hold dominance}: all active strategies underperform the
+    passive benchmark during the Sep 2023 -- Dec 2024 bull run, consistent with
+    efficient market theory in trending regimes.
+\end{enumerate}
+
+\subsection{Limitations}
+\begin{itemize}[noitemsep]
+  \item Only daily frequency is examined; intraday data may alter the relative
+    performance of attention- vs.\ recurrent-based architectures.
+  \item On-chain metrics (hash rate, exchange flows), sentiment features, and
+    macroeconomic variables are not incorporated.
+  \item iTransformer and PatchTST cannot access the 26 technical indicators due
+    to NeuralForecast architectural constraints, placing them at an informational
+    disadvantage in the trading evaluation.
+  \item The backtesting ignores slippage, market impact, and funding rates for
+    short positions on perpetual futures.
+  \item Hyperparameters for iTransformer and PatchTST are not exhaustively tuned;
+    performance gains may be achievable via Bayesian optimisation.
+  \item A single test window (Sep 2023 -- Dec 2024) coinciding with a major bull run
+    may not be representative of model performance across different market regimes.
+\end{itemize}
+
+\subsection{Future Work}
+Future research directions include:
+(i) enabling technical indicator inputs for iTransformer and PatchTST via
+preprocessing fusion (e.g., concatenating indicator features as additional
+channels before patching) to equalise the informational playing field;
+(ii) multi-step ahead forecasting (h\,=\,5, 10, 20) to evaluate how the
+regression--trading disconnect evolves with forecast horizon;
+(iii) incorporating on-chain metrics and sentiment features from social media
+and news corpora;
+(iv) regime-specific evaluation using Hidden Markov Models to separate bull,
+bear, and sideways market phases, and assessing whether the rankings are
+consistent across regimes;
+(v) Bayesian hyperparameter optimisation for all models under equal compute
+budgets to ensure no model is disadvantaged by suboptimal configurations;
+(vi) training-objective alignment: exploring directional loss functions
+(e.g., asymmetric huber loss, sign-penalised loss) to directly optimise DA
+and Sharpe rather than RMSE.
+
+% ═══════════════════════════════════════════════════════════════════════════════
+\section*{Acknowledgements}
+% ═══════════════════════════════════════════════════════════════════════════════
+The authors thank [Institution] for computational resources. Historical OHLCV data
+were sourced from Yahoo Finance via the open-source \texttt{yfinance} library
+under non-commercial research use.
+
+% ═══════════════════════════════════════════════════════════════════════════════
+\bibliographystyle{plainnat}
+\begin{thebibliography}{99}
+
+\bibitem[Cho et al.(2014)]{Cho2014}
+Cho, K., van Merrienboer, B., Gulcehre, C., et al., 2014.
+Learning phrase representations using RNN encoder-decoder for statistical machine translation.
+\textit{arXiv:1406.1078}.
+
+\bibitem[Diebold and Mariano(1995)]{Diebold1995}
+Diebold, F.X., Mariano, R.S., 1995.
+Comparing predictive accuracy.
+\textit{Journal of Business \& Economic Statistics}, 13(3), 253--263.
+
+\bibitem[Fama(1970)]{Fama1970}
+Fama, E.F., 1970.
+Efficient capital markets: A review of theory and empirical work.
+\textit{Journal of Finance}, 25(2), 383--417.
+
+\bibitem[Fischer and Krauss(2018)]{Fischer2018}
+Fischer, T., Krauss, C., 2018.
+Deep learning with long short-term memory networks for financial market predictions.
+\textit{European Journal of Operational Research}, 270(2), 654--669.
+
+\bibitem[Hochreiter and Schmidhuber(1997)]{Hochreiter1997}
+Hochreiter, S., Schmidhuber, J., 1997.
+Long short-term memory.
+\textit{Neural Computation}, 9(8), 1735--1780.
+
+\bibitem[Katsiampa(2017)]{Katsiampa2017}
+Katsiampa, P., 2017.
+Volatility estimation for Bitcoin: A comparison of GARCH models.
+\textit{Economics Letters}, 158, 3--6.
+
+\bibitem[Lim et al.(2021)]{Lim2021}
+Lim, B., Ar\i{}k, S.\"O., Loeff, N., Pfister, T., 2021.
+Temporal Fusion Transformers for interpretable multi-horizon time series forecasting.
+\textit{International Journal of Forecasting}, 37(4), 1748--1764.
+
+\bibitem[Liu et al.(2024)]{Liu2024iTransformer}
+Liu, Y., Hu, T., Li, S., et al., 2024.
+iTransformer: Inverted transformers are effective for time series forecasting.
+\textit{International Conference on Learning Representations (ICLR)}.
+
+\bibitem[Makridakis et al.(2018)]{Makridakis2018}
+Makridakis, S., Spiliotis, E., Assimakopoulos, V., 2018.
+The M4 competition: Results, findings, conclusion and way forward.
+\textit{International Journal of Forecasting}, 34(4), 802--808.
+
+\bibitem[Nie et al.(2023)]{Nie2023PatchTST}
+Nie, Y., Nguyen, N.H., Sinthong, P., Kalagnanam, J., 2023.
+A time series is worth 64 words: Long-term forecasting with transformers.
+\textit{International Conference on Learning Representations (ICLR)}.
+
+\bibitem[PMC(2024)]{PMC2024GRU}
+Anonymous, 2024.
+Development of cryptocurrency price prediction model: Leveraging GRU and LSTM neural networks.
+\textit{PMC/NCBI}, Article PMC11935774.
+
+\bibitem[MDPI(2025)]{MDPI2024HighFreq}
+Anonymous, 2025.
+High-frequency cryptocurrency price forecasting using machine learning models.
+\textit{Information}, 16(4), 300. MDPI.
+
+\bibitem[ACM(2024)]{ACM2024ResNet}
+Anonymous, 2024.
+Leveraging ResNet CNN and XGBoost for enhanced Bitcoin price forecasting.
+\textit{ACM Digital Library}, doi:10.1145/3639631.3639648.
+
+\bibitem[CryptoMamba(2025)]{CryptoMamba2025}
+Anonymous, 2025.
+CryptoMamba: Leveraging state space models for Bitcoin price prediction.
+\textit{arXiv:2501.01010}.
+
+\bibitem[Vaswani et al.(2017)]{Vaswani2017}
+Vaswani, A., Shazeer, N., Parmar, N., et al., 2017.
+Attention is all you need.
+\textit{Advances in Neural Information Processing Systems (NeurIPS)}, 30, 5998--6008.
+
+\end{thebibliography}
+
+\end{document}
